@@ -145,6 +145,23 @@ test('scrubbing the same value twice generates the same placeholder', (t) => {
   t.is(result2.scrubbedContent, 'Again: «Email_1»');
 });
 
+test('an international phone number written in many groups leaks none of its digits', (t) => {
+  const result = scrub({
+    content: 'Call +33 6 12 34 56 78 or +44 (0) 20 7946 0958.',
+    sessionMap: {},
+  });
+  t.is(result.scrubbedContent, 'Call «Phone_2» or «Phone_1».');
+  t.is(result.sessionMap?.['«Phone_2»'], '+33 6 12 34 56 78');
+  t.is(result.sessionMap?.['«Phone_1»'], '+44 (0) 20 7946 0958');
+});
+
+test('an IP address right after a phone number keeps its own placeholder', (t) => {
+  const result = scrub({ content: 'Call +1 415 555 2671 192.168.1.1', sessionMap: {} });
+  t.is(result.scrubbedContent, 'Call «Phone_1» «IpAddress_1»');
+  t.is(result.sessionMap?.['«Phone_1»'], '+1 415 555 2671');
+  t.is(result.sessionMap?.['«IpAddress_1»'], '192.168.1.1');
+});
+
 test('returns a valid sessionId', (t) => {
   const result = scrub({ content: 'Call +44 7911 123456' });
   t.truthy(result.sessionId);
